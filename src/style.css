@@ -3,18 +3,18 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   --surface: #fff;
-  --canvas: #f6f6fb;
-  --ink: #232238;
-  --body: #515263;
-  --muted: #737489;
-  --line: #e4e3ec;
-  --subtle: #f3f3f8;
-  --violet: #7149e3;
-  --accent: #6741d5;
-  --tint: #eee9ff;
+  --canvas: #f4f7fc;
+  --ink: #162136;
+  --body: #46536a;
+  --muted: #66758f;
+  --line: #dce4f0;
+  --subtle: #edf2fa;
+  --blue: #2563eb;
+  --accent: #1d56d8;
+  --tint: #e5effe;
   --green: #179a71;
   --danger: #c53e54;
-  --lift: 0 2px 4px #28214406, 0 1px 2px #28214403;
+  --lift: 0 2px 4px #10254908, 0 1px 2px #10254904;
 }
 * { box-sizing: border-box }
 body, h1, h2, p, fieldset { margin: 0 }
@@ -32,15 +32,15 @@ body { background: var(--canvas) }
 }
 .app[data-theme=dark] {
   color-scheme: dark;
-  --surface: #242435;
-  --canvas: #191922;
-  --ink: #f4f2ff;
-  --body: #d2d1e1;
-  --muted: #b1afc8;
-  --line: #39394d;
-  --subtle: #303045;
-  --accent: #b6a1ff;
-  --tint: #393155;
+  --surface: #1c2434;
+  --canvas: #121824;
+  --ink: #eff5ff;
+  --body: #c8d4e6;
+  --muted: #98abc4;
+  --line: #2d3a52;
+  --subtle: #243045;
+  --accent: #7cb2ff;
+  --tint: #1e3357;
   --green: #52d4a5;
   --danger: #ff9aa9;
 }
@@ -57,7 +57,7 @@ button {
   transition: background-color .14s, color .14s, box-shadow .14s;
 }
 button:disabled { opacity: .52; cursor: default }
-:focus-visible { outline: 3px solid #8963f3; outline-offset: 2px }
+:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px }
 svg { flex-shrink: 0; display: block }
 .lucide { width: 18px; height: 18px; stroke-width: 2 }
 .wrap { margin-inline: auto; width: 92%; max-width: 1480px }
@@ -96,12 +96,12 @@ header { background: var(--surface); border-bottom: 1px solid var(--line) }
 .btn:not(.primary):hover, .file-btn:hover, .icon-btn:hover, .navigation button:hover, .switch button:hover,
 .popup button:hover, .file-btn[aria-expanded=true] { background: var(--subtle); color: var(--ink) }
 .btn.primary {
-  background: var(--violet);
+  background: var(--blue);
   color: white;
-  border-color: #6941da;
-  box-shadow: inset 0 1px 1px #ffffff28, 0 2px 4px #4921b51a;
+  border-color: #1d4ed8;
+  box-shadow: inset 0 1px 1px #ffffff28, 0 2px 4px #1d4ed822;
 }
-.btn.primary:hover:not(:disabled) { background: #6137d3 }
+.btn.primary:hover:not(:disabled) { background: #1d4ed8 }
 .btn.create { gap: 0; height: 42px; padding: 0 17px }
 .create span { white-space: pre }
 .create svg { margin-right: 8px; stroke-width: 2.4; width: 19px; height: 19px }
@@ -114,7 +114,7 @@ h1 { font-size: clamp(25px, 2.1vw, 34px); font-weight: 740; line-height: 1.2; le
 .navigation button[aria-label] { width: 32px; padding: 0 }
 .view-controls { margin-left: auto; gap: 12px }
 .filter-btn.active, .filter-btn[aria-expanded=true] { color: var(--accent); background: var(--tint) }
-.filter-btn b { background: var(--violet); color: white; border-radius: 20px; font-size: 11px; padding: 1px 5px }
+.filter-btn b { background: var(--blue); color: white; border-radius: 20px; font-size: 11px; padding: 1px 5px }
 .switch { padding: 3px; gap: 2px }
 .switch button { height: 32px; width: 38px; color: var(--muted); border-radius: 7px }
 .switch button[aria-pressed=true] { background: var(--tint); color: var(--accent) }
@@ -152,15 +152,15 @@ time {
 .day-heading .icon-btn { margin-right: -4px }
 .day-heading svg { width: 20px; height: 20px }
 .today {
-  border-color: #8966f4;
-  box-shadow: inset 0 0 0 1px #8966f4, 0 2px 8px #7043ec0a;
+  border-color: #3b82f6;
+  box-shadow: inset 0 0 0 1px #3b82f6, 0 2px 8px #2563eb14;
 }
 .today h2, .today .day-heading button { color: var(--accent) }
-.today time { color: #fff; background: var(--violet) }
-.Assignment { --wash: #eee9ff; --tone: #6a42c6 }
+.today time { color: #fff; background: var(--blue) }
+.Assignment { --wash: #e8f1ff; --tone: #1d56c4 }
 .Weekly { --wash: #def6ef; --tone: #107c68 }
 .Assessment { --wash: #ffe9df; --tone: #bb5129 }
-[data-theme=dark] .Assignment { --wash: #3b3356; --tone: #c4abff }
+[data-theme=dark] .Assignment { --wash: #1f314f; --tone: #8ec0ff }
 [data-theme=dark] .Weekly { --wash: #1d423f; --tone: #7be4cb }
 [data-theme=dark] .Assessment { --wash: #503633; --tone: #ffb697 }
 .task {
@@ -175,7 +175,7 @@ time {
   min-height: clamp(98px, 13vh, 146px);
   border-radius: 13px;
   color: var(--body);
-  transition: box-shadow .15s;
+  transition: box-shadow .15s, opacity .15s;
 }
 .task + .task { margin-top: clamp(9px, 1.2vh, 13px) }
 .task:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 27%, transparent) }
@@ -209,6 +209,8 @@ time {
 .task-title span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .task-title::before { content: ''; position: absolute; inset: 0; border-radius: 13px }
 .more { z-index: 1 }
+.task[data-complete=true] { opacity: .72 }
+.task[data-complete=true]:hover, .task[data-complete=true]:focus-within { opacity: 1 }
 .task[data-complete=true] .task-title { text-decoration: line-through; text-decoration-thickness: 1.4px; color: var(--body) }
 .due-time, .task-status { font-size: clamp(12px, .9vw, 13.5px); font-weight: 550; letter-spacing: -.012em }
 .due-time { grid-area: time }
@@ -220,24 +222,86 @@ time {
   background: #ffffffaf;
   padding: 4px 9px;
   border-radius: 20px;
-  font-weight: 600;
+  font-weight: 660;
   gap: 5px;
 }
-.task-status:hover, .task-status[aria-expanded=true] { background: white }
-[data-theme=dark] .task-status, [data-theme=dark] .more:hover { background: #19192288 }
-[data-theme=dark] .task-status:hover { background: #191922 }
+.task[data-status="To do"] .task-status {
+  background: #dc2646;
+  color: #fff;
+  box-shadow: 0 1px 3px #be123c36;
+}
+.task[data-status="To do"] .task-status:hover,
+.task[data-status="To do"] .task-status[aria-expanded=true] {
+  background: #be123c;
+  color: #fff;
+}
+.task[data-status="To do"] .task-status .todo-icon { color: #fff; stroke-width: 2.5 }
+.task[data-status="In progress"] .task-status {
+  background: #fbbf24;
+  color: #361900;
+  box-shadow: 0 1px 3px #b4530930;
+}
+.task[data-status="In progress"] .task-status:hover,
+.task[data-status="In progress"] .task-status[aria-expanded=true] {
+  background: #f59e0b;
+  color: #2b1300;
+}
+.task[data-status="In progress"] .task-status .progress-icon {
+  border-color: #361900;
+  background: linear-gradient(to right, transparent 50%, #361900 50%);
+}
+.task[data-status="Complete"] .task-status {
+  background: #d5f5e5;
+  color: #0c6b4d;
+  box-shadow: inset 0 0 0 1px #179a714d;
+}
+.task[data-status="Complete"] .task-status:hover,
+.task[data-status="Complete"] .task-status[aria-expanded=true] {
+  background: #c1eed8;
+  color: #09593f;
+}
+[data-theme=dark] .more:hover { background: #12182488 }
+[data-theme=dark] .task[data-status="To do"] .task-status {
+  background: #e11d48;
+  color: #fff;
+  box-shadow: 0 1px 4px #00000044;
+}
+[data-theme=dark] .task[data-status="To do"] .task-status:hover,
+[data-theme=dark] .task[data-status="To do"] .task-status[aria-expanded=true] { background: #f43f5e }
+[data-theme=dark] .task[data-status="In progress"] .task-status {
+  background: #f59e0b;
+  color: #241000;
+  box-shadow: 0 1px 4px #00000044;
+}
+[data-theme=dark] .task[data-status="In progress"] .task-status:hover,
+[data-theme=dark] .task[data-status="In progress"] .task-status[aria-expanded=true] { background: #fbbf24 }
+[data-theme=dark] .task[data-status="Complete"] .task-status {
+  background: #173d33;
+  color: #6ee7b7;
+  box-shadow: inset 0 0 0 1px #52d4a54d;
+}
+[data-theme=dark] .task[data-status="Complete"] .task-status:hover,
+[data-theme=dark] .task[data-status="Complete"] .task-status[aria-expanded=true] {
+  background: #1f4f42;
+  color: #a7f3d0;
+}
 .done-icon.lucide, .todo-icon.lucide, .progress-icon { width: 1.2em; height: 1.2em }
 .done-icon.lucide { color: var(--green); fill: currentColor; stroke: white }
 .done-icon circle { stroke: var(--green) }
 .done-icon path { stroke-width: 3 }
-.todo-icon { color: var(--muted); stroke-width: 2.4 }
+.todo-icon { color: #dc2646; stroke-width: 2.4 }
+[data-theme=dark] .todo-icon { color: #fb7185 }
 .progress-icon {
   border-radius: 50%;
-  border: 1.75px solid #eb991e;
-  background: linear-gradient(to right, transparent 50%, #eb991e 50%);
+  border: 1.75px solid #d97706;
+  background: linear-gradient(to right, transparent 50%, #d97706 50%);
   width: 1.08em;
   height: 1.08em;
   flex-shrink: 0;
+}
+[data-theme=dark] .progress-icon {
+  border-color: #fbbf24;
+  background: linear-gradient(to right, transparent 50%, #fbbf24 50%);
 }
 .empty {
   flex: 1;
@@ -251,21 +315,21 @@ time {
 .empty:hover { color: var(--accent); background-color: var(--canvas) }
 .empty span { display: flex; align-items: center; gap: 5px; font-size: 13px }
 .empty span svg { width: 16px }
-.coffee { width: 36%; max-width: 112px; color: #9381cb }
+.coffee { width: 36%; max-width: 112px; color: #6b93cf }
 .progress-panel {
-  background: #ece7ff;
-  border-color: #ded6ff;
+  background: #e5effe;
+  border-color: #cde0fc;
   padding: clamp(17px, 2.4vh, 26px) clamp(17px, 1.6vw, 26px) 6px;
   overflow: hidden;
-  color: #302554;
+  color: #172b52;
 }
-[data-theme=dark] .progress-panel { background: #393056; border-color: #50427c; color: var(--ink) }
+[data-theme=dark] .progress-panel { background: #1d2f4e; border-color: #2f4b7a; color: var(--ink) }
 .progress-panel h2 svg { color: var(--accent); width: 20px; height: 20px; stroke-width: 2.3 }
 .progress-stats { align-items: baseline; gap: 12px; margin: clamp(14px, 2vh, 24px) 0 11px }
 .progress-stats strong { color: var(--accent); font-size: clamp(32px, 2.75vw, 43px); letter-spacing: -.06em; line-height: 1 }
 .progress-stats span { color: var(--body); font-size: 14px; font-weight: 550; letter-spacing: -.02em }
-.track { height: 9px; border-radius: 999px; background: #beaef77a }
-.track div { height: 100%; background: var(--violet); border-radius: inherit; transition: width .3s ease }
+.track { height: 9px; border-radius: 999px; background: #8ab4f85c }
+.track div { height: 100%; background: var(--blue); border-radius: inherit; transition: width .3s ease }
 .study-cat { min-height: 0; width: 100%; height: 0; flex: 1; max-height: 190px; margin: auto; padding-top: 9px }
 
 .list { display: grid; gap: 12px }
@@ -295,7 +359,7 @@ time {
   padding: 6px;
   border-radius: 13px;
   border: 1px solid var(--line);
-  box-shadow: 0 6px 30px #1c114420, 0 2px 5px #1c114407;
+  box-shadow: 0 6px 30px #0f204224, 0 2px 5px #0f20420a;
   font-size: 14px;
   font-weight: 525;
 }
@@ -321,7 +385,7 @@ time {
 }
 .warning { background: #fff0c9; color: #784117; margin-bottom: 16px }
 .warning button { text-decoration: underline; font-weight: bold }
-.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #312a4c; color: white; width: max-content; max-width: min(90%, 480px); z-index: 6 }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1b2a47; color: white; width: max-content; max-width: min(90%, 480px); z-index: 6 }
 .toast button { color: white }
 dialog {
   width: min(490px, calc(100% - 24px));
@@ -331,9 +395,9 @@ dialog {
   color: var(--ink);
   border: none;
   border-radius: 22px;
-  box-shadow: 0 20px 90px #20154538;
+  box-shadow: 0 20px 90px #0c1b3a3d;
 }
-dialog::backdrop { background: #17142c58; backdrop-filter: blur(3px) }
+dialog::backdrop { background: #0e1a3358; backdrop-filter: blur(3px) }
 .dialog-inner { padding: clamp(18px, 3vw, 28px) }
 .dialog-heading { justify-content: space-between; margin-bottom: 22px }
 .dialog-heading h2 { font-size: 23px }
@@ -370,6 +434,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 }
 .choices button:hover, .choices [aria-pressed=true] { border-color: var(--selected) }
 .choices [aria-pressed=true] { background: var(--wash, var(--tint)); color: var(--selected) }
+.choices [data-status="To do"] { --wash: #ffe4ea; --tone: #c81e42 }
+.choices [data-status="In progress"] { --wash: #fef3c7; --tone: #a85500 }
+.choices [data-status="Complete"] { --wash: #d5f5e5; --tone: #0c6b4d }
+[data-theme=dark] .choices [data-status="To do"] { --wash: #4d1f2d; --tone: #ff8aa0 }
+[data-theme=dark] .choices [data-status="In progress"] { --wash: #4a3513; --tone: #fcd34d }
+[data-theme=dark] .choices [data-status="Complete"] { --wash: #173d33; --tone: #6ee7b7 }
 .choices button svg { width: 16px; height: 16px }
 footer { margin-top: 24px; gap: 10px; justify-content: flex-end }
 form footer { margin-top: 4px }

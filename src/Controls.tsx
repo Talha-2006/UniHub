@@ -150,7 +150,7 @@ export function Editor({ initial, close, save, remove }: {
           <legend>Status</legend>
           <div className="choices">
             {statuses.map(status => (
-              <button type="button" key={status} aria-pressed={status === item.status}
+              <button type="button" key={status} data-status={status} aria-pressed={status === item.status}
                 onClick={() => setItem({ ...item, status })}>
                 <StatusIcon status={status} />{status}
               </button>

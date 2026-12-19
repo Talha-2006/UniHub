@@ -46,7 +46,7 @@ interface TaskActions {
 
 function Task({ item, actions }: { item: Assignment, actions: TaskActions }) {
   return (
-    <article className={'task ' + item.severity} data-complete={item.status === 'Complete'}>
+    <article className={'task ' + item.severity} data-status={item.status} data-complete={item.status === 'Complete'}>
       <div className="severity"><SeverityIcon severity={item.severity} />{item.severity}</div>
       <Dropdown label={'Options for ' + item.title} className="more icon-btn" trigger={<Ellipsis />}>
         {close => <>
