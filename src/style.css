@@ -71,6 +71,15 @@ header { background: var(--surface); border-bottom: 1px solid var(--line) }
 .brand { gap: 10px; font-size: 27px; letter-spacing: -1.4px; font-weight: 830 }
 .logo { width: 39px; height: 36px }
 .tools { gap: 16px }
+.classes-btn { gap: 7px; padding: 8px; color: var(--body); font-size: 14px; font-weight: 600 }
+.classes-btn:hover { background: var(--subtle) }
+.classes-btn svg { color: var(--accent); width: 20px; height: 20px }
+@media (max-width: 840px) {
+  .classes-btn span { display: none }
+}
+@media (max-width: 370px) {
+  .tools .icon-btn, .tools .file-btn, .classes-btn { width: 28px; padding: 0 }
+}
 .btn, .file-btn, .navigation {
   font-size: 14px;
   font-weight: 600;
@@ -207,6 +216,16 @@ time {
   min-width: 0;
 }
 .task-title span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.task-title:has(small) { flex-direction: column; align-items: flex-start; gap: 2px }
+.task-title small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--body);
+}
 .task-title::before { content: ''; position: absolute; inset: 0; border-radius: 13px }
 .more { z-index: 1 }
 .task[data-complete=true] { opacity: .72 }
@@ -380,11 +399,11 @@ time {
 .breakdown-item span { font-size: clamp(10px, .78vw, 11.5px); font-weight: 560; color: var(--body); white-space: nowrap }
 .next-list {
   list-style: none;
-  margin: clamp(10px, 1.4vh, 16px) 0 0;
+  margin: clamp(8px, 1.2vh, 14px) 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, .85vh, 8px);
+  gap: clamp(5px, .75vh, 8px);
   min-height: 0;
 }
 .next-row {
@@ -392,7 +411,7 @@ time {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
-  padding: clamp(6px, .85vh, 8px) 9px;
+  padding: clamp(5px, .7vh, 8px) 9px;
   border-radius: 10px;
   background: #ffffffb5;
   border-left: 3px solid var(--tone);
@@ -400,7 +419,21 @@ time {
 }
 [data-theme=dark] .next-row { background: #12182466 }
 .next-day { font-size: 10.5px; font-weight: 720; color: var(--tone); text-transform: uppercase; letter-spacing: .02em; min-width: 27px }
-.next-title { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.next-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.next-title { font-weight: 600; color: var(--ink); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.next-course {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: clamp(10.5px, .78vw, 11.5px);
+  font-weight: 560;
+  line-height: 1.15;
+  color: var(--body);
+}
+.next-course span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.next-course .course-badge { width: 15px }
+.next-course .course-badge svg { width: 10px; height: 10px; stroke-width: 2.4 }
 .next-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
 .next-row[data-status="To do"] .next-status-dot { background: #dc2646 }
 .next-row[data-status="In progress"] .next-status-dot { background: #f59e0b }
@@ -562,6 +595,69 @@ dialog::backdrop { background: #0e1a3358; backdrop-filter: blur(3px) }
 .dialog-heading h2 { font-size: 23px }
 dialog p { color: var(--body); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere }
 form { display: grid; gap: 17px }
+.class-picker { display: grid; grid-template-columns: 1fr auto; gap: 6px; min-width: 0 }
+.class-picker button { color: var(--accent); font-size: 13px; font-weight: 600 }
+.class-select { grid-column: 1 / -1; position: relative; min-width: 0 }
+.class-select > .course-badge { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); pointer-events: none; width: 25px }
+.class-select .course-badge + select { padding-left: 43px }
+.class-picker select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 15px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+@supports (appearance: base-select) {
+  .class-picker select, .class-picker select::picker(select) { appearance: base-select }
+  .class-picker select::picker(select) { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 4px }
+  .class-picker option { padding: 8px; gap: 9px; border-radius: 6px; overflow-wrap: anywhere }
+  .class-picker option:hover, .class-picker option:checked { background: var(--tint) }
+  .class-picker option::checkmark { order: 1; margin-left: auto }
+}
+.course-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  aspect-ratio: 1;
+  border-radius: 28%;
+  flex: none;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.class-select option .course-badge { width: 25px }
+.class-select .course-badge svg { width: 16px }
+.task-title .course-badge { vertical-align: middle; width: 18px; margin-right: 5px }
+.task-title .course-badge svg { width: 13px; height: 13px; stroke-width: 2.3 }
+.class-row, .class-actions { display: flex; gap: 8px; align-items: center }
+.class-actions { justify-content: end }
+.class-row strong { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.class-name { position: relative }
+.class-name .course-badge { position: absolute; bottom: 7px; left: 8px }
+.class-name input:not([hidden]) { padding-left: 49px; height: 46px }
+.swatches, .course-icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; margin-top: 8px }
+.swatches { grid-template-columns: repeat(10, 1fr) }
+.swatches > *, .course-icons button {
+  width: 100%;
+  aspect-ratio: 1;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.swatches > * { border-radius: 50% }
+.swatches label { position: relative; display: grid; place-items: center; overflow: hidden }
+.swatches input[type=color] { position: absolute; inset: 0; margin: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer }
+.course-icons button { background: var(--subtle); color: var(--body); border-radius: 10px }
+.course-icons button:hover, .swatches button:hover, .swatches label:focus-within { outline: 2px solid var(--accent); outline-offset: 1px }
+.course-icons svg { height: 21px; width: 21px }
+@media (max-width: 400px) {
+  .swatches, .course-icons { gap: 4px }
+  .course-icons svg, .swatches svg { width: 16px; height: 16px }
+}
+.class-hint { font-size: 14px; margin: 15px 0 20px }
+.class-row { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px }
+.class-row small { display: block; color: var(--muted); font-weight: 500 }
+.class-row .btn { width: 72px; height: 34px }
 fieldset, legend { border: 0; min-width: 0; padding: 0 }
 label, legend { font-size: 14px; font-weight: 620 }
 label span { color: var(--muted); font-weight: 450; font-size: 13px }
@@ -608,6 +704,16 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .app { --bottom: 16px; --bar-h: 62px; --tools-h: 72px }
   .day-heading { min-height: 48px }
   .grid .task { padding-block: 9px; row-gap: 7px; min-height: 92px }
+  .progress-panel { padding-top: 11px; padding-bottom: 9px }
+  .next-list { margin-top: 7px; gap: 4px }
+  .next-row { padding: 4px 7px; gap: 5px }
+  .next-copy { gap: 1px }
+  .next-course { font-size: 10px }
+  .next-course .course-badge { width: 13px }
+  .next-course .course-badge svg { width: 9px; height: 9px }
+  .next-meta { padding-top: 4px; font-size: 11px }
+  .widget-link { padding: 2px 6px; font-size: 11px }
+  .deck-footer { padding-top: 5px; margin-top: 2px }
 }
 @media (min-width: 700px) and (max-width: 1170px) {
   .wrap { width: 95% }

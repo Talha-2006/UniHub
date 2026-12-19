@@ -25,6 +25,49 @@ async function waitForSave(page) {
   await page.keyboard.press('Escape')
 }
 
+test('classes can be renamed, hidden and restored without losing prior assignments', async t => {
+  const page = await open(t)
+  await button(page, 'Classes').click()
+  await page.getByLabel('Class name').fill('CSC207')
+  await button(page, 'Code').click()
+  await button(page, 'Teal').click()
+  await button(page, 'Add class').click()
+  await button(page, 'Done').click()
+  await button(page, 'Add assignment for Saturday').click()
+  const picker = page.locator('#class-picker')
+  await page.getByLabel('Title').fill('Lab 7')
+  await picker.selectOption({ label: 'CSC207' })
+  const id = await picker.inputValue()
+  await button(page, 'Create assignment').click()
+  await button(page, 'Classes').click()
+  await button(page, 'Edit CSC207').click()
+  assert.equal(await button(page, 'Code').getAttribute('aria-pressed'), 'true')
+  assert.equal(await button(page, 'Teal').getAttribute('aria-pressed'), 'true')
+  await button(page, 'Brain').click()
+  await page.getByLabel('Custom color').fill('#aabbcc')
+  await page.getByLabel('Class name').fill('Software Design')
+  await button(page, 'Save changes').click()
+  await button(page, 'Hide Software Design').click()
+  await button(page, 'Done').click()
+  await waitForSave(page)
+  await page.reload()
+  const card = page.locator('.task-title').filter({ hasText: 'Lab 7' })
+  assert.equal(await card.locator('.course-badge').getAttribute('data-icon'), 'Brain')
+  assert.equal(await card.locator('.course-badge').evaluate(el => el.style.backgroundColor), 'rgb(170, 187, 204)')
+  await card.click()
+  assert.equal(await picker.inputValue(), id)
+  await page.getByLabel('Notes (optional)').fill('Updated after the semester')
+  await button(page, 'Save changes').click()
+  assert.equal(await card.locator('small').innerText(), 'Software Design')
+  await button(page, 'New assignment').click()
+  assert.deepEqual(await picker.locator('option').allTextContents(), ['No class'])
+  await button(page, 'Manage classes').click()
+  await button(page, 'Show Software Design').click()
+  await button(page, 'Done').click()
+  await picker.selectOption({ label: 'Software Design' })
+  assert.equal(await picker.inputValue(), id)
+})
+
 test('offline assignment editing, CSV persistence, validation and re-import', async t => {
   const page = await open(t)
   const errors = []
@@ -172,19 +215,30 @@ test('widget deck rotates on click and every 30s, previews next week, and shows 
   const deck = page.locator('.widget-deck')
   assert.equal(await deck.getAttribute('data-widget'), 'progress')
 
+  // Create a class so we can verify class badges and names render in the Next week widget.
+  await button(page, 'Classes').click()
+  await page.getByLabel('Class name').fill('Calculus')
+  await button(page, 'Calculator').click()
+  await button(page, 'Orange').click()
+  await button(page, 'Add class').click()
+  await button(page, 'Done').click()
+
   // Add assignments next week across severities/dates to verify priority-then-date order.
   await button(page, 'Next week').click()
   const dialog = page.getByRole('dialog')
   await button(page, 'Add assignment for Monday').click()
   await dialog.getByLabel('Title').fill('Reading notes')
+  await dialog.locator('#class-picker').selectOption({ label: 'Calculus' })
   await button(dialog, 'Weekly').click()
   await button(dialog, 'Create assignment').click()
   await button(page, 'Add assignment for Thursday').click()
   await dialog.getByLabel('Title').fill('Linear algebra quiz')
+  await dialog.locator('#class-picker').selectOption({ label: 'Calculus' })
   await button(dialog, 'Assessment').click()
   await button(dialog, 'Create assignment').click()
   await button(page, 'Add assignment for Tuesday').click()
   await dialog.getByLabel('Title').fill('Lab report')
+  await dialog.locator('#class-picker').selectOption({ label: 'Calculus' })
   await button(dialog, 'Assignment').click()
   await button(dialog, 'Create assignment').click()
   await button(page, 'Today').click()
@@ -195,6 +249,19 @@ test('widget deck rotates on click and every 30s, previews next week, and shows 
   assert.deepEqual(await deck.locator('.next-title').allInnerTexts(), [
     'Linear algebra quiz', 'Lab report', 'Reading notes',
   ])
+  assert.deepEqual(await deck.locator('.next-course').allInnerTexts(), [
+    'Calculus', 'Calculus', 'Calculus',
+  ])
+  assert.equal(await deck.locator('.next-course .course-badge[data-icon="Calculator"]').count(), 3)
+
+  // Verify no overflow on square viewports with 3 classed next-week rows.
+  for (const [width, height] of [[700, 700], [800, 800], [960, 960]]) {
+    await page.setViewportSize({ width, height })
+    const overflow = await page.evaluate(() =>
+      document.body.scrollWidth > innerWidth || document.body.scrollHeight > innerHeight + 1,
+    )
+    assert.equal(overflow, false, `Next week widget overflowed at ${width}x${height}`)
+  }
 
   await deck.click()
   assert.equal(await deck.getAttribute('data-widget'), 'weather')
@@ -202,7 +269,7 @@ test('widget deck rotates on click and every 30s, previews next week, and shows 
   await page.getByText('-2°C').waitFor()
   await page.getByText('Partly cloudy').waitFor()
 
-  // Verify no overflow on square viewports for weather and next-week widgets.
+  // Verify no overflow on square viewports for weather widget.
   for (const [width, height] of [[700, 700], [800, 800], [960, 960]]) {
     await page.setViewportSize({ width, height })
     const overflow = await page.evaluate(() =>

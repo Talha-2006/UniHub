@@ -2,11 +2,12 @@ import {
   Check, Clock3, Copy, Ellipsis, Pencil, Plus, SlidersHorizontal, Trash2,
 } from 'lucide-react'
 import { Coffee } from './Artwork'
+import { CourseBadge, courseStyle } from './CourseBadge'
 import { Dropdown, SeverityIcon, StatusIcon, StatusPicker } from './Controls'
 import { WidgetDeck } from './Widgets'
 import {
   compareDue, localDate, severities, shiftDay, statuses, timeLabel,
-  type Assignment, type Severity, type Status,
+  type Assignment, type Course, type Severity, type Status,
 } from './assignments'
 
 export type Filter = (Status | Severity)[]
@@ -45,7 +46,7 @@ interface TaskActions {
   save: (item: Assignment) => void
 }
 
-function Task({ item, actions }: { item: Assignment, actions: TaskActions }) {
+function Task({ item, actions, course }: { item: Assignment, actions: TaskActions, course?: Course }) {
   return (
     <article className={'task ' + item.severity} data-status={item.status} data-complete={item.status === 'Complete'}>
       <div className="severity"><SeverityIcon severity={item.severity} />{item.severity}</div>
@@ -59,7 +60,8 @@ function Task({ item, actions }: { item: Assignment, actions: TaskActions }) {
           <button className="delete" onClick={() => { close(); actions.remove(item) }}><Trash2 /> Delete</button>
         </>}
       </Dropdown>
-      <button className="task-title" title={item.title} onClick={() => actions.edit(item)}>
+      <button className="task-title" title={course ? course.name + ' · ' + item.title : item.title} onClick={() => actions.edit(item)}>
+        {course && <small><CourseBadge {...courseStyle(course)} />{course.name}</small>}
         <span>{item.title}</span>
       </button>
       <div className="due-time"><Clock3 />{timeLabel(item.dueTime)}</div>
@@ -69,6 +71,7 @@ function Task({ item, actions }: { item: Assignment, actions: TaskActions }) {
 }
 
 interface WeekProps {
+  courses: Course[]
   first: string
   today: string
   items: Assignment[]
@@ -79,7 +82,7 @@ interface WeekProps {
   onSelectWeek: (first: string) => void
 }
 
-export function Week({ first, today, items, layout, filters, actions, add, onSelectWeek }: WeekProps) {
+export function Week({ first, today, items, courses, layout, filters, actions, add, onSelectWeek }: WeekProps) {
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(first, i))
   const week = items.filter(item => days.includes(item.dueDate)).sort(compareDue)
   const showAllStatus = !statuses.some(s => filters.includes(s))
@@ -102,7 +105,8 @@ export function Week({ first, today, items, layout, filters, actions, add, onSel
               <button className="icon-btn" aria-label={'Add assignment for ' + name}
                 title={'Add assignment for ' + name} onClick={() => add(date)}><Plus /></button>
             </div>
-            {tasks.map(item => <Task item={item} actions={actions} key={item.id} />)}
+            {tasks.map(item => <Task item={item} actions={actions} key={item.id}
+              course={courses.find(c => c.id === item.classId)} />)}
             {!tasks.length && <button className="empty" aria-label={'Create assignment on ' + name} onClick={() => add(date)}>
               {filters.length ? 'No matches' : sparse && date !== today
                 ? <span><Plus />Add assignment</span> : <><Coffee />No assignments</>}
@@ -110,7 +114,7 @@ export function Week({ first, today, items, layout, filters, actions, add, onSel
           </section>
         )
       })}
-      <WidgetDeck first={first} weekItems={week} allItems={items} onOpenNextWeek={onSelectWeek} />
+      <WidgetDeck first={first} weekItems={week} allItems={items} courses={courses} onOpenNextWeek={onSelectWeek} />
     </div>
   )
 }

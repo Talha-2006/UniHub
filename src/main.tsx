@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, FileSpreadsheet, HardDrive,
-  LayoutGrid, List, Moon, Plus, Sun, Unplug, Upload, X,
+  GraduationCap, LayoutGrid, List, Moon, Plus, Sun, Unplug, Upload, X,
 } from 'lucide-react'
 import { Logo } from './Artwork'
-import { Dialog, Dropdown, Editor } from './Controls'
+import { Classes, Dialog, Dropdown, Editor } from './Controls'
 import { Filters, Week, type Filter } from './Week'
-import { dateKey, fromCsv, isExample, monday, shiftDay, weekTitle, type Assignment } from './assignments'
+import { dateKey, parseBoard, isExample, monday, shiftDay, weekTitle, type Assignment } from './assignments'
 import { chooseCopy, downloadCsv, filename, openBoard, type Board } from './storage'
 import '@fontsource-variable/dm-sans'
 import './style.css'
@@ -19,6 +19,8 @@ function App({ board }: { board: Board }) {
   const [selectedWeek, setWeek] = useState<string | null>(null)
   const first = selectedWeek ?? monday(today)
   const [items, setItems] = useState(board.items)
+  const [courses, setCourses] = useState(board.courses)
+  const [managing, setManaging] = useState(false)
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [filters, setFilters] = useState<Filter>([])
   const [dark, setDark] = useState(() => {
@@ -52,11 +54,12 @@ function App({ board }: { board: Board }) {
     setWeek(start === monday(today) ? null : start)
   }
 
-  function change(next: Assignment[], mirror: FileSystemFileHandle | null | undefined = copy) {
+  function change(next: Assignment[], mirror: FileSystemFileHandle | null | undefined = copy, nextCourses = courses) {
     const version = ++revision.current
     setItems(next)
+    setCourses(nextCourses)
     setSaveState('saving')
-    board.save(next, mirror ?? undefined).then(() => {
+    board.save(next, nextCourses, mirror ?? undefined).then(() => {
       if (version === revision.current) setSaveState('saved')
     }).catch(() => {
       if (version === revision.current) setSaveState('failed')
@@ -91,13 +94,13 @@ function App({ board }: { board: Board }) {
 
   async function importFile(file: File) {
     try {
-      const data = fromCsv(await file.text())
+      const { items: data, courses: imported } = parseBoard(await file.text())
       setConfirm({
         title: 'Replace your board?',
-        message: `Importing ${file.name} will replace all weeks with ${data.length} assignment${data.length === 1 ? '' : 's'}. Download a copy first if you want to keep this board.`,
+        message: `Importing ${file.name} will replace all weeks and classes with ${data.length} assignment(s) and ${imported.length} class(es). Download a copy first if you want to keep this board.`,
         action: 'Import CSV',
         accept: () => {
-          change(data)
+          change(data, copy, imported)
           setFilters([])
           const weeks = data.map(item => monday(item.dueDate)).sort()
           selectWeek(weeks.find(week => week >= monday(today)) ?? weeks.at(-1) ?? monday(today))
@@ -131,6 +134,9 @@ function App({ board }: { board: Board }) {
         <div className="wrap topbar">
           <div className="brand"><Logo />UniHub</div>
           <div className="tools">
+            <button className="classes-btn" aria-label="Classes" title="Classes" onClick={() => setManaging(true)}>
+              <GraduationCap /><span>Classes</span>
+            </button>
             <input ref={importInput} type="file" accept=".csv,text/csv" hidden aria-label="Import CSV file"
               onChange={e => {
                 const file = e.target.files?.[0]
@@ -147,7 +153,7 @@ function App({ board }: { board: Board }) {
                     {copy ? `Also saving to ${copy.name} until the tab closes.` : 'Download a copy to keep a backup.'}
                   </div>
                   <hr />
-                  <button onClick={() => { close(); downloadCsv(items) }}><Download />Download CSV</button>
+                  <button onClick={() => { close(); downloadCsv(items, courses) }}><Download />Download CSV</button>
                   {copy
                     ? <button onClick={() => { close(); setCopy(undefined); change(items, null) }}>
                       <Unplug />Disconnect disk copy
@@ -205,12 +211,14 @@ function App({ board }: { board: Board }) {
           </div>
         </div>
         {warning && <div className="warning" role="alert">{warning}
-          <button onClick={() => downloadCsv(items)}>Download CSV</button>
+          <button onClick={() => downloadCsv(items, courses)}>Download CSV</button>
         </div>}
-        <Week first={first} today={today} items={items} layout={layout} filters={filters}
+        <Week first={first} today={today} items={items} courses={courses} layout={layout} filters={filters}
           actions={{ edit: setDraft, remove, save }} add={add} onSelectWeek={selectWeek} />
       </main>
-      {draft && <Editor initial={draft} save={save} close={() => setDraft(null)} remove={() => remove(draft)} />}
+      {draft && <Editor initial={draft} courses={courses} manage={() => setManaging(true)}
+        save={save} close={() => setDraft(null)} remove={() => remove(draft)} />}
+      {managing && <Classes courses={courses} change={next => change(items, copy, next)} close={() => setManaging(false)} />}
       {confirm && <Dialog title={confirm.title} close={() => setConfirm(null)}>
         <p>{confirm.message}</p>
         <footer>

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  Check, CircleCheck, CircleDashed, ClipboardCheck, FileText, Repeat2, Trash2, X,
+  Check, CircleCheck, CircleDashed, ClipboardCheck, FileText, Pencil, Repeat2, Trash2, X,
 } from 'lucide-react'
-import { severities, statuses, type Assignment, type Severity, type Status } from './assignments'
+import { severities, statuses, type Assignment, type Course, type Severity, type Status } from './assignments'
+import { CourseBadge, courseStyle, StylePicker } from './CourseBadge'
 
 export function Dropdown({ label, trigger, children, className = '', align = 'right', title }: {
   label: string
@@ -108,24 +109,96 @@ export function Dialog({ title, children, close }: { title: string, children: Re
   )
 }
 
-export function Editor({ initial, close, save, remove }: {
+export function Classes({ courses, change, close }: {
+  courses: Course[]
+  change: (courses: Course[]) => void
+  close: () => void
+}) {
+  const [editing, setEditing] = useState('')
+  const [name, setName] = useState('')
+  const [style, setStyle] = useState(courseStyle())
+  const input = useRef<HTMLInputElement>(null)
+  const duplicate = courses.some(c => c.id !== editing && c.name.toLowerCase() === name.trim().toLowerCase())
+  function start(course?: Course) {
+    setEditing(course?.id ?? '')
+    setName(course?.name ?? '')
+    setStyle(courseStyle(course))
+    input.current?.focus()
+  }
+  return (
+    <Dialog title="Classes" close={close}>
+      <form className="class-form" onSubmit={event => {
+        event.preventDefault()
+        if (!name.trim() || duplicate) return
+        change(editing
+          ? courses.map(c => c.id === editing ? { ...c, ...style, name: name.trim() } : c)
+          : [...courses, { id: crypto.randomUUID(), ...style, name: name.trim(), hidden: false }])
+        start()
+      }}>
+        <label className="class-name">Class name
+          <CourseBadge {...style} />
+          <input ref={input} required value={name} placeholder="e.g. CSC 207" onChange={e => setName(e.target.value)} />
+        </label>
+        <StylePicker value={style} change={setStyle} />
+        <div className="class-actions">
+          {editing && <button type="button" className="btn" onClick={() => start()}>Cancel</button>}
+          <button className="btn primary" disabled={!name.trim() || duplicate}>{editing ? 'Save changes' : 'Add class'}</button>
+        </div>
+      </form>
+      {duplicate && <p role="alert">That class already exists.</p>}
+      <p className="class-hint">Hidden classes stay on existing assignments and disappear from the picker for new ones.</p>
+      {courses.map(course => (
+        <div className="class-row" key={course.id}>
+          <CourseBadge {...courseStyle(course)} />
+          <strong>{course.name}{course.hidden && <small>Hidden</small>}</strong>
+          <button className="icon-btn" aria-label={'Edit ' + course.name} title="Edit class" onClick={() => start(course)}><Pencil /></button>
+          <button className="btn" aria-label={(course.hidden ? 'Show ' : 'Hide ') + course.name}
+            onClick={() => change(courses.map(c => c.id === course.id ? { ...c, hidden: !c.hidden } : c))}>
+            {course.hidden ? 'Show' : 'Hide'}
+          </button>
+        </div>
+      ))}
+      <footer><button className="btn" onClick={close}>Done</button></footer>
+    </Dialog>
+  )
+}
+
+export function Editor({ initial, close, save, remove, courses, manage }: {
+  courses: Course[]
+  manage: () => void
   initial: Assignment
   close: () => void
   save: (item: Assignment) => void
   remove: () => void
 }) {
-  const [item, setItem] = useState(initial)
   const editing = Boolean(initial.id)
+  const [item, setItem] = useState(() => !editing && courses.some(c => c.id === initial.classId && c.hidden)
+    ? { ...initial, classId: undefined } : initial)
+  const selected = courses.find(c => c.id === item.classId)
+  const classId = selected?.hidden && selected.id !== initial.classId ? undefined : item.classId
   return (
     <Dialog title={editing ? 'Edit assignment' : 'New assignment'} close={close}>
       <form onSubmit={e => {
         e.preventDefault()
-        if (item.title.trim()) save({ ...item, title: item.title.trim() })
+        if (item.title.trim()) save({ ...item, classId, title: item.title.trim() })
       }}>
         <label>Title
           <input required placeholder="Assignment title" value={item.title}
             onChange={e => setItem({ ...item, title: e.target.value })} />
         </label>
+        <div className="class-picker">
+          <label htmlFor="class-picker">Class</label>
+          <button type="button" onClick={manage}>Manage classes</button>
+          <div className="class-select">
+          {classId && <CourseBadge {...courseStyle(selected)} />}
+          <select id="class-picker" value={classId ?? ''}
+            onChange={e => setItem({ ...item, classId: e.target.value || undefined })}>
+            <option value="">No class</option>
+            {courses.filter(c => !c.hidden || (editing && initial.classId === c.id)).map(c =>
+              <option key={c.id} value={c.id}><CourseBadge {...courseStyle(c)} />{c.name}{c.hidden ? ' (hidden)' : ''}</option>)}
+          </select>
+          </div>
+        </div>
         <div className="date-inputs">
           <label>Due date
             <input type="date" required min="1000-01-01" max="9999-12-31" value={item.dueDate}

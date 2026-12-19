@@ -1,9 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  compareDue, comparePriorityThenDue, examples, fromCsv, monday, shiftDay, timeLabel, toCsv, weekTitle,
+  compareDue, comparePriorityThenDue, examples, fromCsv, monday, parseBoard, shiftDay, timeLabel, toCsv, weekTitle,
 } from '../src/assignments.ts'
 import { parseWeather, weatherSummary } from '../src/weather.ts'
+
+test('CSV preserves class links, hidden and unused classes, and supports legacy boards', () => {
+  const courses = [
+    { id: 'cs', name: 'Software, Design', hidden: true, color: '#008855', icon: 'Code' },
+    { id: 'math', name: 'Calculus', hidden: false },
+  ]
+  const items = [{ ...examples('2026-12-18')[0], classId: 'cs' }]
+  assert.deepEqual(parseBoard(toCsv(items, courses)), { items, courses })
+  assert.deepEqual(parseBoard(toCsv([], courses)), { items: [], courses })
+  assert.throws(() => parseBoard(toCsv(items, [])), /missing class/)
+  const legacy = parseBoard('title,dueDate,status,severity\nQuiz,2026-12-18,Complete,Assessment')
+  assert.deepEqual(legacy.courses, [])
+  assert.equal(legacy.items[0].classId, undefined)
+})
 
 test('weeks start on Monday across year, leap day and DST boundaries', () => {
   assert.equal(monday('2027-01-03'), '2026-12-28')

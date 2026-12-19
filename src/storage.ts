@@ -1,4 +1,4 @@
-import { dateKey, examples, fromCsv, toCsv, type Assignment } from './assignments.ts'
+import { dateKey, examples, parseBoard, toCsv, type Assignment, type Course } from './assignments.ts'
 import { createStore, get, set } from 'idb-keyval'
 
 export const filename = 'assignments.csv'
@@ -38,13 +38,13 @@ async function storage() {
 export async function openBoard() {
   const { file, persistent, persist } = await storage()
   const csv = await file?.text()
-  const items = csv ? fromCsv(csv) : examples(dateKey())
+  const { items, courses } = csv ? parseBoard(csv) : { items: examples(dateKey()), courses: [] }
   if (!csv) await persist(toCsv(items))
 
   // Serialize rapid changes so an earlier save can't finish after a newer one.
   let pending = Promise.resolve()
-  function save(items: Assignment[], copy?: FileSystemFileHandle) {
-    const text = toCsv(items)
+  function save(items: Assignment[], courses: Course[], copy?: FileSystemFileHandle) {
+    const text = toCsv(items, courses)
     const next = pending.then(async () => {
       await persist(text)
       if (copy) await write(copy, text)
@@ -52,7 +52,7 @@ export async function openBoard() {
     pending = next.catch(() => {})
     return next
   }
-  return { items, persistent, save }
+  return { items, courses, persistent, save }
 }
 
 export type Board = Awaited<ReturnType<typeof openBoard>>
@@ -64,9 +64,9 @@ export async function chooseCopy() {
   })
 }
 
-export function downloadCsv(items: Assignment[]) {
+export function downloadCsv(items: Assignment[], courses: Course[]) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(csvFile(toCsv(items)))
+  link.href = URL.createObjectURL(csvFile(toCsv(items, courses)))
   link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)

@@ -5,7 +5,22 @@ export const severities = ['Weekly', 'Assignment', 'Assessment'] as const
 export type Status = typeof statuses[number]
 export type Severity = typeof severities[number]
 
+export const courseIcons = [
+  'Book', 'Calculator', 'Code', 'Flask', 'Atom', 'Globe', 'Pen', 'Palette',
+  'Music', 'Languages', 'History', 'Business', 'Brain', 'Biology', 'Sports', 'Graduation',
+] as const
+export type CourseIcon = typeof courseIcons[number]
+
+export interface Course {
+  id: string
+  name: string
+  hidden: boolean
+  color?: string
+  icon?: CourseIcon
+}
+
 export interface Assignment {
+  classId?: string
   id: string
   title: string
   dueDate: string
@@ -81,19 +96,29 @@ export function examples(today: string): Assignment[] {
 
 export const isExample = (item: Assignment) => item.id.startsWith('example-')
 
-const fields = ['id', 'title', 'dueDate', 'dueTime', 'severity', 'status', 'notes']
+const assignmentFields = ['id', 'title', 'dueDate', 'dueTime', 'severity', 'status', 'notes']
+const fields = [...assignmentFields, 'classId', 'className', 'classHidden', 'classColor', 'classIcon']
 
 // Escape spreadsheet formula prefixes and preserve literal leading apostrophes on round trip.
 const cell = (value: string) => /^(?:'|\s*[=+@-]|[\t\r\n])/.test(value) ? "'" + value : value
 const uncell = (value: string) => value.startsWith("'") && cell(value.slice(1)) === value ? value.slice(1) : value
 
-export function toCsv(items: Assignment[]) {
-  return Papa.unparse({ fields, data: items.map(item => ({
-    ...item, title: cell(item.title), notes: cell(item.notes),
-  })) })
+export function toCsv(items: Assignment[], courses: Course[] = []) {
+  // Separate class rows preserve even classes with no assignments.
+  return Papa.unparse({ fields, data: [
+    ...items.map(item => ({ ...item, title: cell(item.title), notes: cell(item.notes) })),
+    ...courses.map(course => ({
+      classId: course.id, className: cell(course.name), classHidden: String(course.hidden),
+      classColor: course.color, classIcon: course.icon,
+    })),
+  ] })
 }
 
 export function fromCsv(csv: string): Assignment[] {
+  return parseBoard(csv).items
+}
+
+export function parseBoard(csv: string) {
   const { data, errors } = Papa.parse<string[]>(csv, { delimiter: ',', skipEmptyLines: 'greedy' })
   const columns = data.shift() ?? []
   if (errors.length || new Set(columns).size !== columns.length ||
@@ -101,20 +126,44 @@ export function fromCsv(csv: string): Assignment[] {
     throw new Error('Use a CSV with title, dueDate, severity and status columns. Download a copy for the format.')
   }
   const seen = new Set<string>()
-  return data.map((values, i) => {
+  const courses: Course[] = []
+  const items: Assignment[] = []
+  const validId = /^[a-z0-9_][\w-]*$/i
+  data.forEach((values, i) => {
     const read = (key: string) => values[columns.indexOf(key)] ?? ''
+    const classId = read('classId')
+    const color = read('classColor')
+    const icon = courseIcons.find(value => value === read('classIcon'))
+    if (read('className') || read('classHidden') || color || read('classIcon')) {
+      const name = uncell(read('className')).trim()
+      const hidden = read('classHidden').toLowerCase()
+      if (values.length !== columns.length || !validId.test(classId) || !name ||
+          !['', 'true', 'false'].includes(hidden) || assignmentFields.some(read) ||
+          (color && !/^#[0-9a-f]{6}$/i.test(color)) || (read('classIcon') && !icon) ||
+          courses.some(c => c.id === classId || c.name.toLowerCase() === name.toLowerCase())) {
+        throw new Error(`Invalid or duplicate class on CSV row ${i + 2}.`)
+      }
+      courses.push({ id: classId, name, hidden: hidden === 'true', ...(color && { color }), ...(icon && { icon }) })
+      return
+    }
     const id = read('id') || crypto.randomUUID()
     const title = uncell(read('title')).trim()
     const dueDate = read('dueDate')
     const dueTime = read('dueTime')
     const severity = severities.find(value => value === read('severity'))
     const status = statuses.find(value => value === read('status'))
-    if (values.length !== columns.length || !/^[a-z0-9_][\w-]*$/i.test(id) || seen.has(id) ||
+    if (values.length !== columns.length || !validId.test(id) || seen.has(id) ||
         !title || dateKey(localDate(dueDate)) !== dueDate ||
         (dueTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(dueTime)) || !severity || !status) {
       throw new Error(`Invalid CSV row ${i + 2}. Check the ID, title, date (YYYY-MM-DD), time (HH:MM), severity and status.`)
     }
     seen.add(id)
-    return { id, title, dueDate, dueTime, status, severity, notes: uncell(read('notes')) }
+    items.push({ id, title, dueDate, dueTime, status, severity, notes: uncell(read('notes')),
+      ...(classId && { classId }) })
   })
+  const ids = new Set(courses.map(c => c.id))
+  if (items.some(item => item.classId && !ids.has(item.classId))) {
+    throw new Error('An assignment references a missing class. Include all class rows in your CSV.')
+  }
+  return { items, courses }
 }

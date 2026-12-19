@@ -3,7 +3,8 @@ import {
   ArrowRight, CalendarDays, ChartPie, Cloud, CloudDrizzle, CloudFog, CloudLightning,
   CloudRain, CloudSnow, CloudSun, MapPin, Sun,
 } from 'lucide-react'
-import { comparePriorityThenDue, localDate, shiftDay, type Assignment } from './assignments'
+import { CourseBadge, courseStyle } from './CourseBadge'
+import { comparePriorityThenDue, localDate, shiftDay, type Assignment, type Course } from './assignments'
 import {
   MISSISSAUGA, WEATHER_URL, loadCachedWeather, parseWeather, saveCachedWeather, weatherSummary,
   type WeatherData, type WeatherKind,
@@ -45,10 +46,11 @@ interface WidgetDeckProps {
   first: string
   weekItems: Assignment[]
   allItems: Assignment[]
+  courses: Course[]
   onOpenNextWeek: (nextFirst: string) => void
 }
 
-export function WidgetDeck({ first, weekItems, allItems, onOpenNextWeek }: WidgetDeckProps) {
+export function WidgetDeck({ first, weekItems, allItems, courses, onOpenNextWeek }: WidgetDeckProps) {
   const [index, setIndex] = useState(0)
   const [timerReset, setTimerReset] = useState(0)
   const [weather, setWeather] = useState<WeatherData | null>(() => loadCachedWeather())
@@ -171,10 +173,21 @@ export function WidgetDeck({ first, weekItems, allItems, onOpenNextWeek }: Widge
                 <ul className="next-list">
                   {previewItems.map(item => {
                     const dayShort = localDate(item.dueDate).toLocaleString('en-US', { weekday: 'short' })
+                    const course = courses.find(c => c.id === item.classId)
                     return (
                       <li key={item.id} className={'next-row ' + item.severity} data-status={item.status}>
                         <span className="next-day">{dayShort}</span>
-                        <span className="next-title" title={item.title}>{item.title}</span>
+                        <div className="next-copy">
+                          <span className="next-title" title={course ? course.name + ' · ' + item.title : item.title}>
+                            {item.title}
+                          </span>
+                          {course && (
+                            <span className="next-course" title={course.name}>
+                              <CourseBadge {...courseStyle(course)} />
+                              <span>{course.name}</span>
+                            </span>
+                          )}
+                        </div>
                         <i className="next-status-dot" title={item.status} aria-label={item.status} />
                       </li>
                     )
