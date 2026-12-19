@@ -1,0 +1,152 @@
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { fromCsv } from '../src/assignments.ts'
+
+const url = new URL('../dist/index.html', import.meta.url).href
+const button = (scope, name) => scope.getByRole('button', { name, exact: true })
+let browser
+before(async () => { browser = await chromium.launch({ channel: 'chrome' }) })
+after(async () => { await browser?.close() })
+
+async function open(t) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 960 } })
+  page.setDefaultTimeout(4000)
+  t.after(() => page.close())
+  await page.goto(url)
+  await page.waitForSelector('.task')
+  return page
+}
+
+async function waitForSave(page) {
+  await button(page, 'CSV file options').click()
+  await page.getByText('CSV file in browser storage').waitFor()
+  await page.keyboard.press('Escape')
+}
+
+test('offline assignment editing, CSV persistence, validation and re-import', async t => {
+  const page = await open(t)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await button(page, 'CSV file options').click()
+  await button(page, 'Remove examples').click()
+  await button(page, 'Remove examples').click()
+  await waitForSave(page)
+  await page.reload()
+  await page.waitForSelector('.day')
+  assert.equal(await page.locator('.task').count(), 0)
+
+  await button(page, 'Add assignment for Wednesday').click()
+  const dialog = page.getByRole('dialog')
+  const title = 'Read "Units 1, 2"'
+  const notes = 'Café, 2pm\nReview "practice" questions'
+  await dialog.getByLabel('Title').fill(title)
+  await dialog.getByLabel('Time (optional)').fill('12:45')
+  await dialog.getByLabel('Notes (optional)').fill(notes)
+  await button(dialog, 'Assessment').click()
+  await button(dialog, 'In progress').click()
+  await button(dialog, 'Create assignment').click()
+  assert.ok((await page.locator('.day').nth(2).innerText()).includes(title))
+  await page.locator('.task-status').click()
+  await button(page.locator('.popup'), 'Complete').click()
+  await waitForSave(page)
+  await page.reload()
+  await button(page, title).click()
+  assert.equal(await dialog.getByLabel('Notes (optional)').inputValue(), notes)
+  assert.equal(await button(dialog, 'Complete').getAttribute('aria-pressed'), 'true')
+  assert.equal(await button(dialog, 'Assessment').getAttribute('aria-pressed'), 'true')
+  assert.equal(await dialog.getByLabel('Time (optional)').inputValue(), '12:45')
+  await dialog.getByLabel('Due date').fill('2032-02-29')
+  await button(dialog, 'Save changes').click()
+  assert.equal(await page.locator('.task').count(), 1)
+  assert.equal(await page.locator('.progress-stats strong').innerText(), '100%')
+  await waitForSave(page)
+
+  await button(page, 'CSV file options').click()
+  const downloading = page.waitForEvent('download')
+  await button(page, 'Download CSV').click()
+  const download = await downloading
+  const csv = await readFile(await download.path())
+  const [item] = fromCsv(csv.toString())
+  assert.equal(item.dueDate, '2032-02-29')
+  assert.equal(item.notes, notes)
+  assert.equal(item.title, title)
+  assert.equal(download.suggestedFilename(), 'assignments.csv')
+
+  const upload = buffer => page.locator('input[type=file]').setInputFiles({
+    buffer, name: 'board.csv', mimeType: 'text/csv',
+  })
+  await upload(Buffer.from('invalid csv'))
+  await page.getByText(/Use a CSV/).waitFor()
+  assert.equal(await page.locator('.task').count(), 1)
+  await button(page, 'Dismiss').click()
+  await page.locator('.more').click()
+  await button(page, 'Delete').click()
+  await button(dialog, 'Delete').click()
+  assert.equal(await page.locator('.task').count(), 0)
+  await upload(csv)
+  await button(dialog, 'Import CSV').click()
+  assert.equal(await page.locator('.task-title').innerText(), title)
+  assert.deepEqual(errors, [])
+})
+
+test('week navigation, layout, filters and status controls fit small and square windows', async t => {
+  const page = await open(t)
+  for (const [width, height] of [[320, 650], [390, 844], [466, 740], [700, 700], [720, 720],
+    [800, 800], [850, 850], [960, 960], [1080, 960], [1280, 720], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    const problems = await page.evaluate(() => {
+      const errors = []
+      if (document.body.scrollWidth > innerWidth) errors.push('horizontal scroll')
+      if (innerWidth >= 700 && document.body.scrollHeight > innerHeight + 1) errors.push('vertical scroll')
+      for (const element of document.querySelectorAll('.task')) {
+        const status = element.querySelector('.task-status').getBoundingClientRect()
+        const time = element.querySelector('.due-time').getBoundingClientRect()
+        if (status.right > element.getBoundingClientRect().right || time.right > status.left + 1)
+          errors.push(element.innerText)
+      }
+      return errors
+    })
+    assert.deepEqual(problems, [], 'Layout at ' + width + ' × ' + height + ': ' + problems.join(', '))
+  }
+  await button(page, 'Next week').click()
+  assert.equal(await page.locator('.task').count(), 0)
+  await button(page, 'Today').click()
+  await button(page, 'Filter assignments').click()
+  await button(page.locator('.filters'), 'Complete').click()
+  assert.equal(await page.locator('.task').count(), 4)
+  await button(page.locator('.filters'), 'Assessment').click()
+  assert.equal(await page.locator('.task').count(), 1)
+  await page.keyboard.press('Escape')
+  await button(page, 'List view').click()
+  await page.locator('.task-status').click()
+  await button(page.locator('.popup'), 'To do').click()
+  assert.equal(await page.locator('.task').count(), 0)
+})
+
+test('secure origin stores a CSV and writes edits to a second file handle', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  page.setDefaultTimeout(4000)
+  await page.route('https://unihub.test/', route => route.fulfill({ path: 'dist/index.html' }))
+  // Use a real browser-private file handle in place of native picker interaction.
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = async () =>
+      (await navigator.storage.getDirectory()).getFileHandle('copy.csv', { create: true })
+  })
+  await page.goto('https://unihub.test/')
+  await button(page, 'CSV file options').click()
+  await button(page, 'Auto-save to disk…').click()
+  await page.locator('.task-status').first().click()
+  await button(page.locator('.popup'), 'To do').click()
+  await waitForSave(page)
+  const [board, copy] = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const dir = await root.getDirectoryHandle('unihub')
+    const read = async (directory, name) => (await (await directory.getFileHandle(name)).getFile()).text()
+    return Promise.all([read(dir, 'assignments.csv'), read(root, 'copy.csv')])
+  })
+  assert.equal(board, copy)
+  assert.equal(fromCsv(board)[0].status, 'To do')
+})
