@@ -55,6 +55,12 @@ export function compareDue(a: Assignment, b: Assignment) {
   return a.dueDate.localeCompare(b.dueDate) || (a.dueTime || '24:00').localeCompare(b.dueTime || '24:00')
 }
 
+const severityRank: Record<Severity, number> = { Assessment: 0, Assignment: 1, Weekly: 2 }
+
+export function comparePriorityThenDue(a: Assignment, b: Assignment) {
+  return (severityRank[a.severity] - severityRank[b.severity]) || compareDue(a, b)
+}
+
 export function examples(today: string): Assignment[] {
   const start = monday(today)
   const sample = (day: number, title: string, dueTime: string, severity: Severity, status: Status, notes: string) =>

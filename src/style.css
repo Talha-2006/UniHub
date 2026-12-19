@@ -319,18 +319,164 @@ time {
 .progress-panel {
   background: #e5effe;
   border-color: #cde0fc;
-  padding: clamp(17px, 2.4vh, 26px) clamp(17px, 1.6vw, 26px) 6px;
+  padding: clamp(14px, 2vh, 22px) clamp(14px, 1.5vw, 22px) clamp(11px, 1.4vh, 16px);
   overflow: hidden;
   color: #172b52;
+  justify-content: space-between;
+  transition: border-color .15s, box-shadow .15s;
 }
 [data-theme=dark] .progress-panel { background: #1d2f4e; border-color: #2f4b7a; color: var(--ink) }
+.widget-deck { cursor: pointer; user-select: none }
+.widget-deck:hover { border-color: #93c5fd; box-shadow: 0 4px 12px #2563eb14 }
+[data-theme=dark] .widget-deck:hover { border-color: #4f79bd }
+.widget-body { display: flex; flex-direction: column; flex: 1; min-height: 0; animation: widget-in .22s ease }
+@keyframes widget-in {
+  from { opacity: 0; transform: translateY(4px) }
+  to { opacity: 1; transform: none }
+}
+.widget-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0 }
+.widget-tag {
+  font-size: 11.5px;
+  font-weight: 620;
+  color: var(--accent);
+  background: #ffffff99;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+[data-theme=dark] .widget-tag { background: #12182466 }
 .progress-panel h2 svg { color: var(--accent); width: 20px; height: 20px; stroke-width: 2.3 }
-.progress-stats { align-items: baseline; gap: 12px; margin: clamp(14px, 2vh, 24px) 0 11px }
+.progress-stats { align-items: baseline; gap: 12px; margin: clamp(12px, 1.8vh, 22px) 0 10px }
 .progress-stats strong { color: var(--accent); font-size: clamp(32px, 2.75vw, 43px); letter-spacing: -.06em; line-height: 1 }
 .progress-stats span { color: var(--body); font-size: 14px; font-weight: 550; letter-spacing: -.02em }
 .track { height: 9px; border-radius: 999px; background: #8ab4f85c }
 .track div { height: 100%; background: var(--blue); border-radius: inherit; transition: width .3s ease }
-.study-cat { min-height: 0; width: 100%; height: 0; flex: 1; max-height: 190px; margin: auto; padding-top: 9px }
+.progress-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, .65vw, 8px);
+  margin-top: auto;
+  padding-top: clamp(10px, 1.5vh, 18px);
+}
+.breakdown-item {
+  background: #ffffffa6;
+  border-radius: 11px;
+  padding: clamp(7px, 1vh, 11px) 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+[data-theme=dark] .breakdown-item { background: #1218245e }
+.breakdown-item .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0 }
+.breakdown-item[data-status="To do"] .dot { background: #dc2646 }
+.breakdown-item[data-status="In progress"] .dot { background: #f59e0b }
+.breakdown-item[data-status="Complete"] .dot { background: var(--green) }
+[data-theme=dark] .breakdown-item[data-status="To do"] .dot { background: #fb7185 }
+[data-theme=dark] .breakdown-item[data-status="In progress"] .dot { background: #fbbf24 }
+.breakdown-item b { font-size: clamp(16px, 1.35vw, 20px); line-height: 1.1; color: var(--ink) }
+.breakdown-item span { font-size: clamp(10px, .78vw, 11.5px); font-weight: 560; color: var(--body); white-space: nowrap }
+.next-list {
+  list-style: none;
+  margin: clamp(10px, 1.4vh, 16px) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, .85vh, 8px);
+  min-height: 0;
+}
+.next-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: clamp(6px, .85vh, 8px) 9px;
+  border-radius: 10px;
+  background: #ffffffb5;
+  border-left: 3px solid var(--tone);
+  font-size: clamp(12px, .9vw, 13.5px);
+}
+[data-theme=dark] .next-row { background: #12182466 }
+.next-day { font-size: 10.5px; font-weight: 720; color: var(--tone); text-transform: uppercase; letter-spacing: .02em; min-width: 27px }
+.next-title { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.next-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
+.next-row[data-status="To do"] .next-status-dot { background: #dc2646 }
+.next-row[data-status="In progress"] .next-status-dot { background: #f59e0b }
+.next-row[data-status="Complete"] .next-status-dot { background: var(--green) }
+[data-theme=dark] .next-row[data-status="To do"] .next-status-dot { background: #fb7185 }
+[data-theme=dark] .next-row[data-status="In progress"] .next-status-dot { background: #fbbf24 }
+.next-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--body);
+  font-weight: 560;
+}
+.next-empty, .weather-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--body);
+  font-size: 13.5px;
+  font-weight: 550;
+  padding: 8px 4px;
+}
+.widget-link {
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 660;
+  color: var(--accent);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #ffffffa6;
+}
+.widget-link:hover { background: #fff }
+[data-theme=dark] .widget-link { background: #12182466 }
+[data-theme=dark] .widget-link:hover { background: #121824b3 }
+.widget-link svg { width: 14px; height: 14px }
+.weather-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: clamp(10px, 1.5vh, 18px) 0 clamp(10px, 1.3vh, 14px);
+}
+.weather-hero strong { color: var(--accent); font-size: clamp(30px, 2.7vw, 42px); letter-spacing: -.06em; line-height: 1; white-space: nowrap }
+.weather-cond { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; min-width: 0 }
+.weather-glyph { width: clamp(22px, 1.9vw, 28px); height: clamp(22px, 1.9vw, 28px); color: var(--blue); stroke-width: 2 }
+[data-theme=dark] .weather-glyph { color: #7cb2ff }
+.weather-cond span { font-size: clamp(11.5px, .86vw, 13px); font-weight: 600; color: var(--body); line-height: 1.2 }
+.weather-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(5px, .65vw, 8px); margin-top: auto }
+.weather-stat {
+  background: #ffffffa6;
+  border-radius: 10px;
+  padding: clamp(5px, .75vh, 8px) 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+[data-theme=dark] .weather-stat { background: #1218245e }
+.weather-stat span { font-size: 10.5px; color: var(--muted); font-weight: 560 }
+.weather-stat b { font-size: clamp(12px, .92vw, 13.5px); color: var(--ink); font-weight: 680; white-space: nowrap }
+.deck-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: clamp(8px, 1.1vh, 12px); margin-top: 4px }
+.deck-dots { display: flex; align-items: center; gap: 6px }
+.deck-dot { width: 7px; height: 7px; border-radius: 999px; background: #2563eb44; transition: width .2s, background-color .2s }
+.deck-dot:hover { background: #2563eb88 }
+.deck-dot[aria-pressed=true] { width: 20px; background: var(--blue) }
+[data-theme=dark] .deck-dot { background: #93c5fd44 }
+[data-theme=dark] .deck-dot[aria-pressed=true] { background: #7cb2ff }
+.deck-hint { font-size: 11px; font-weight: 620; color: var(--muted); font-variant-numeric: tabular-nums }
 
 .list { display: grid; gap: 12px }
 .list .day { display: grid; align-items: center; grid-template-columns: minmax(170px, 19%) 1fr; padding-block: 10px; column-gap: 22px }
@@ -340,11 +486,24 @@ time {
 .list .task-title { font-size: 15px }
 .list .task-status { justify-self: start }
 .list .empty { align-items: start; padding: 10px 16px }
-.list .coffee, .list .study-cat { display: none }
-.list .progress-panel { padding: 18px 22px; flex-direction: row; align-items: center; gap: 30px }
+.list .coffee { display: none }
+.list .progress-panel { padding: 14px 20px; flex-direction: row; align-items: center; gap: 20px }
+.list .widget-body { flex-direction: row; align-items: center; gap: 20px; flex-wrap: wrap }
 .list .progress-stats { margin: 0 }
-.list .progress-stats strong { font-size: 24px }
-.list .track { flex: 1 }
+.list .progress-stats strong, .list .weather-hero strong { font-size: 24px }
+.list .track { flex: 1; min-width: 110px }
+.list .progress-breakdown { display: flex; margin: 0; padding: 0; gap: 6px }
+.list .breakdown-item { flex-direction: row; padding: 5px 9px; gap: 5px }
+.list .breakdown-item b { font-size: 13px }
+.list .next-list { margin: 0; flex-direction: row; flex: 1; min-width: 0 }
+.list .next-row { flex: 1; min-width: 0 }
+.list .next-meta { margin: 0; padding: 0 }
+.list .next-empty, .list .weather-empty { flex-direction: row; justify-content: flex-start; padding: 0 }
+.list .weather-hero { margin: 0; gap: 12px }
+.list .weather-cond { flex-direction: row; align-items: center; gap: 6px }
+.list .weather-metrics { display: flex; margin: 0; gap: 6px; flex: 1; flex-wrap: wrap }
+.list .weather-stat { flex-direction: row; align-items: baseline; gap: 5px; padding: 5px 9px }
+.list .deck-footer { margin: 0; padding: 0; flex-shrink: 0 }
 
 .popup {
   position: fixed;
@@ -456,10 +615,9 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .task { padding-inline: 10px }
   .task-status { padding-inline: 7px }
   .due-time, .task-status { gap: 4px; font-size: 12px }
-  .progress-panel { padding-inline: 15px }
+  .progress-panel { padding-inline: 14px }
   .progress-stats { gap: 9px }
   .progress-stats span { font-size: 12.5px }
-  .study-cat { width: 108%; margin-inline: -4% }
 }
 @media (min-width: 1000px) and (max-width: 1170px) {
   .task { padding-inline: 12px }
@@ -495,7 +653,12 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .progress-stats { align-items: center; line-height: 1.25 }
   .progress-panel h2 { font-size: 14px; gap: 5px }
   .progress-panel h2 svg { width: 15px }
-  .progress-stats strong { font-size: 27px }
+  .progress-stats strong, .weather-hero strong { font-size: 26px }
+  .breakdown-item { padding: 6px 3px }
+  .breakdown-item span { font-size: 9.5px }
+  .widget-tag { font-size: 10.5px; padding: 2px 6px }
+  .weather-stat { padding: 5px 6px }
+  .weather-stat b { font-size: 11.5px }
   .list .day { grid-template-columns: 144px 1fr }
   .list .task { grid-template-columns: 99px 1fr 69px 86px 18px; padding-inline: 6px }
   .list .severity { font-size: 11.5px }
@@ -533,7 +696,6 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .file-btn { gap: 5px }
   .filter-btn { padding: 0 11px }
   h1 { font-size: 22px }
-  .study-cat { max-height: 145px }
   .empty { min-height: 100px }
 }
 @media (max-width: 650px) {
@@ -557,12 +719,14 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .task-status { padding-inline: 6px }
   .list .task { grid-template-columns: 1fr 100px 24px; grid-template-areas: "type time more" "title status status"; padding-inline: 13px }
   .list .due-time, .list .task-status { justify-self: end }
-  .list .progress-panel { display: grid; grid-template-columns: 1fr auto; padding: 13px }
-  .list .track { grid-column: 1 / -1 }
+  .list .progress-panel { flex-direction: column; align-items: stretch; gap: 12px; padding: 13px }
+  .list .widget-body { gap: 10px }
+  .list .track { width: 100% }
+  .list .next-list { flex-direction: column; width: 100% }
   .progress-panel { padding-inline: 13px }
   .progress-stats { gap: 6px; font-size: 12px }
   .progress-stats span { font-size: 12px }
-  .progress-stats strong { font-size: 28px }
+  .progress-stats strong, .weather-hero strong { font-size: 28px }
 }
 @media (max-width: 465px) {
   .grid { display: flex; flex-direction: column; gap: 14px }
@@ -575,7 +739,6 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .empty { flex-direction: row; padding: 0; min-height: 72px }
   .coffee { width: 58px }
   .progress-panel { padding: 16px }
-  .study-cat { height: 124px; flex: auto }
   .choices button { height: 55px; flex-direction: column; gap: 3px; font-size: 12px }
   .choices { gap: 5px }
   .tools { gap: 3px }
@@ -591,5 +754,5 @@ button.delete, button.delete:hover { color: var(--danger); margin-right: auto }
   .list .severity { font-size: 11px }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important }
+  * { transition: none !important; animation: none !important }
 }

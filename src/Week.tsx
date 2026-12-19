@@ -1,8 +1,9 @@
 import {
-  ChartPie, Check, Clock3, Copy, Ellipsis, Pencil, Plus, SlidersHorizontal, Trash2,
+  Check, Clock3, Copy, Ellipsis, Pencil, Plus, SlidersHorizontal, Trash2,
 } from 'lucide-react'
-import { Coffee, StudyCat } from './Artwork'
+import { Coffee } from './Artwork'
 import { Dropdown, SeverityIcon, StatusIcon, StatusPicker } from './Controls'
+import { WidgetDeck } from './Widgets'
 import {
   compareDue, localDate, severities, shiftDay, statuses, timeLabel,
   type Assignment, type Severity, type Status,
@@ -67,19 +68,6 @@ function Task({ item, actions }: { item: Assignment, actions: TaskActions }) {
   )
 }
 
-function Progress({ items }: { items: Assignment[] }) {
-  const complete = items.filter(item => item.status === 'Complete').length
-  const percent = items.length ? Math.round(100 * complete / items.length) : 0
-  return (
-    <section className="progress-panel">
-      <h2><ChartPie />Weekly progress</h2>
-      <div className="progress-stats"><strong>{percent}%</strong><span>{complete} of {items.length} complete</span></div>
-      <div className="track"><div style={{ width: percent + '%' }} /></div>
-      <StudyCat />
-    </section>
-  )
-}
-
 interface WeekProps {
   first: string
   today: string
@@ -88,9 +76,10 @@ interface WeekProps {
   filters: Filter
   actions: TaskActions
   add: (date: string) => void
+  onSelectWeek: (first: string) => void
 }
 
-export function Week({ first, today, items, layout, filters, actions, add }: WeekProps) {
+export function Week({ first, today, items, layout, filters, actions, add, onSelectWeek }: WeekProps) {
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(first, i))
   const week = items.filter(item => days.includes(item.dueDate)).sort(compareDue)
   const showAllStatus = !statuses.some(s => filters.includes(s))
@@ -121,7 +110,7 @@ export function Week({ first, today, items, layout, filters, actions, add }: Wee
           </section>
         )
       })}
-      <Progress items={week} />
+      <WidgetDeck first={first} weekItems={week} allItems={items} onOpenNextWeek={onSelectWeek} />
     </div>
   )
 }

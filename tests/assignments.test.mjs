@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compareDue, examples, fromCsv, monday, shiftDay, timeLabel, toCsv, weekTitle } from '../src/assignments.ts'
+import {
+  compareDue, comparePriorityThenDue, examples, fromCsv, monday, shiftDay, timeLabel, toCsv, weekTitle,
+} from '../src/assignments.ts'
+import { parseWeather, weatherSummary } from '../src/weather.ts'
 
 test('weeks start on Monday across year, leap day and DST boundaries', () => {
   assert.equal(monday('2027-01-03'), '2026-12-28')
@@ -14,6 +17,19 @@ test('sorts local deadlines by date and time with untimed items last', () => {
   const data = ['12:00', '', '00:00', '14:30'].map(dueTime => ({ dueDate: '2026-11-01', dueTime }))
   assert.deepEqual(data.sort(compareDue).map(row => timeLabel(row.dueTime)),
     ['12:00 AM', '12:00 PM', '2:30 PM', 'All day'])
+})
+
+test('sorts next-week items by priority (Assessment, Assignment, Weekly) then chronologically', () => {
+  const items = [
+    { title: 'Weekly early', severity: 'Weekly', dueDate: '2026-12-21', dueTime: '09:00' },
+    { title: 'Assignment late', severity: 'Assignment', dueDate: '2026-12-24', dueTime: '23:59' },
+    { title: 'Assessment late', severity: 'Assessment', dueDate: '2026-12-25', dueTime: '17:00' },
+    { title: 'Assessment early', severity: 'Assessment', dueDate: '2026-12-23', dueTime: '10:00' },
+    { title: 'Assignment early', severity: 'Assignment', dueDate: '2026-12-22', dueTime: '12:00' },
+  ]
+  assert.deepEqual(items.sort(comparePriorityThenDue).map(item => item.title), [
+    'Assessment early', 'Assessment late', 'Assignment early', 'Assignment late', 'Weekly early',
+  ])
 })
 
 test('CSV preserves empty boards and quoted, multiline and spreadsheet-sensitive cells', () => {
@@ -39,4 +55,18 @@ test('accepts reordered columns and optional fields, rejects incomplete or inval
   assert.throws(() => fromCsv(raw.replace('In progress', 'Invalid')))
   assert.throws(() => fromCsv(raw.replace('title', 'description')))
   assert.throws(() => fromCsv(toCsv([row, row])))
+})
+
+test('parses Mississauga Open-Meteo weather payload and maps WMO codes', () => {
+  const parsed = parseWeather({
+    current: { temperature_2m: -1.6, apparent_temperature: -5.4, weather_code: 73, wind_speed_10m: 14.2 },
+    daily: { temperature_2m_max: [1.1], temperature_2m_min: [-6.2], precipitation_probability_max: [45] },
+  }, 1234)
+  assert.deepEqual(parsed, {
+    temp: -1.6, feelsLike: -5.4, code: 73, wind: 14.2, high: 1.1, low: -6.2, precip: 45, updatedAt: 1234,
+  })
+  assert.deepEqual(weatherSummary(0), { label: 'Clear sky', kind: 'sun' })
+  assert.deepEqual(weatherSummary(73), { label: 'Snow', kind: 'snow' })
+  assert.deepEqual(weatherSummary(95), { label: 'Thunderstorm', kind: 'storm' })
+  assert.equal(parseWeather({ current: {} }), null)
 })

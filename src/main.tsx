@@ -208,7 +208,7 @@ function App({ board }: { board: Board }) {
           <button onClick={() => downloadCsv(items)}>Download CSV</button>
         </div>}
         <Week first={first} today={today} items={items} layout={layout} filters={filters}
-          actions={{ edit: setDraft, remove, save }} add={add} />
+          actions={{ edit: setDraft, remove, save }} add={add} onSelectWeek={selectWeek} />
       </main>
       {draft && <Editor initial={draft} save={save} close={() => setDraft(null)} remove={() => remove(draft)} />}
       {confirm && <Dialog title={confirm.title} close={() => setConfirm(null)}>

@@ -150,3 +150,74 @@ test('secure origin stores a CSV and writes edits to a second file handle', asyn
   assert.equal(board, copy)
   assert.equal(fromCsv(board)[0].status, 'To do')
 })
+
+test('widget deck rotates on click and every 30s, previews next week, and shows Mississauga weather', async t => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 960 } })
+  page.setDefaultTimeout(4000)
+  t.after(() => page.close())
+  await page.clock.install()
+  await page.route('https://api.open-meteo.com/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      current: { temperature_2m: -2.2, apparent_temperature: -6.4, weather_code: 2, wind_speed_10m: 15.1 },
+      daily: { temperature_2m_max: [1.4], temperature_2m_min: [-5.8], precipitation_probability_max: [35] },
+    }),
+  }))
+  await page.goto(url)
+  await page.waitForSelector('.widget-deck')
+
+  // No cartoon cat illustration in Weekly progress.
+  assert.equal(await page.locator('.study-cat').count(), 0)
+  const deck = page.locator('.widget-deck')
+  assert.equal(await deck.getAttribute('data-widget'), 'progress')
+
+  // Add assignments next week across severities/dates to verify priority-then-date order.
+  await button(page, 'Next week').click()
+  const dialog = page.getByRole('dialog')
+  await button(page, 'Add assignment for Monday').click()
+  await dialog.getByLabel('Title').fill('Reading notes')
+  await button(dialog, 'Weekly').click()
+  await button(dialog, 'Create assignment').click()
+  await button(page, 'Add assignment for Thursday').click()
+  await dialog.getByLabel('Title').fill('Linear algebra quiz')
+  await button(dialog, 'Assessment').click()
+  await button(dialog, 'Create assignment').click()
+  await button(page, 'Add assignment for Tuesday').click()
+  await dialog.getByLabel('Title').fill('Lab report')
+  await button(dialog, 'Assignment').click()
+  await button(dialog, 'Create assignment').click()
+  await button(page, 'Today').click()
+
+  // Click card to rotate: progress -> next -> weather -> progress.
+  await deck.click()
+  assert.equal(await deck.getAttribute('data-widget'), 'next')
+  assert.deepEqual(await deck.locator('.next-title').allInnerTexts(), [
+    'Linear algebra quiz', 'Lab report', 'Reading notes',
+  ])
+
+  await deck.click()
+  assert.equal(await deck.getAttribute('data-widget'), 'weather')
+  await page.getByText('Mississauga').waitFor()
+  await page.getByText('-2°C').waitFor()
+  await page.getByText('Partly cloudy').waitFor()
+
+  // Verify no overflow on square viewports for weather and next-week widgets.
+  for (const [width, height] of [[700, 700], [800, 800], [960, 960]]) {
+    await page.setViewportSize({ width, height })
+    const overflow = await page.evaluate(() =>
+      document.body.scrollWidth > innerWidth || document.body.scrollHeight > innerHeight + 1,
+    )
+    assert.equal(overflow, false, `Weather widget overflowed at ${width}x${height}`)
+  }
+
+  // Click again wraps back to progress, then 30s timer auto-rotates to next.
+  await deck.click()
+  assert.equal(await deck.getAttribute('data-widget'), 'progress')
+  await page.clock.runFor(30_000)
+  assert.equal(await deck.getAttribute('data-widget'), 'next')
+
+  // Clicking "Open week" inside the next-week preview navigates to next week without rotating away.
+  await page.locator('.widget-link').click()
+  assert.ok((await page.locator('.day').nth(3).innerText()).includes('Linear algebra quiz'))
+})
