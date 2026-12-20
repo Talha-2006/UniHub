@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { Logo } from './Artwork'
 import { Classes, Dialog, Dropdown, Editor } from './Controls'
+import { GradeTracker } from './GradeTracker'
 import { Filters, Week, type Filter } from './Week'
 import { dateKey, parseBoard, isExample, monday, shiftDay, weekTitle, type Assignment } from './assignments'
 import { chooseCopy, downloadCsv, filename, openBoard, type Board } from './storage'
@@ -97,9 +98,10 @@ function App({ board }: { board: Board }) {
   async function importFile(file: File) {
     try {
       const { items: data, courses: imported } = parseBoard(await file.text())
+      const gradeCount = imported.reduce((count, course) => count + (course.grades?.length ?? 0), 0)
       setConfirm({
         title: 'Replace your board?',
-        message: `Importing ${file.name} will replace all weeks and classes with ${data.length} assignment(s) and ${imported.length} class(es). Download a copy first if you want to keep this board.`,
+        message: `Importing ${file.name} will replace all weeks, classes and grades with ${data.length} assignment(s), ${imported.length} class(es) and ${gradeCount} grade(s). Download a copy first if you want to keep this board.`,
         action: 'Import CSV',
         accept: () => {
           change(data, copy, imported)
@@ -217,6 +219,7 @@ function App({ board }: { board: Board }) {
         </div>}
         <Week first={first} today={today} items={items} courses={courses} layout={layout} filters={filters}
           actions={{ edit: setDraft, remove, save }} add={add} onSelectWeek={selectWeek} />
+        <GradeTracker courses={courses} change={next => change(items, copy, next)} manage={() => setManaging(true)} />
       </main>
       {draft && <Editor initial={draft} courses={courses} manage={() => setManaging(true)}
         save={save} close={() => setDraft(null)} remove={() => remove(draft)} />}

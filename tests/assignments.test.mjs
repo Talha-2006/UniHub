@@ -4,6 +4,38 @@ import {
   compareDue, comparePriorityThenDue, examples, fromCsv, monday, parseBoard, shiftDay, timeLabel, toCsv, weekTitle,
 } from '../src/assignments.ts'
 import { parseWeather, weatherSummary } from '../src/weather.ts'
+import { gradeSummary } from '../src/grades.ts'
+
+test('current grade normalizes partial weights, including zero scores and decimal weights', () => {
+  assert.deepEqual(gradeSummary([]), { weight: 0, remaining: 100, current: null })
+  assert.deepEqual(gradeSummary([{ score: 0, weight: 5 }]), { weight: 5, remaining: 95, current: 0 })
+  assert.deepEqual(gradeSummary([{ score: 90, weight: 10 }, { score: 70, weight: 30 }]),
+    { weight: 40, remaining: 60, current: 75 })
+  assert.deepEqual(gradeSummary([{ score: 100, weight: 33.33 }, { score: 0, weight: 66.67 }]),
+    { weight: 100, remaining: 0, current: 33.33 })
+})
+
+test('CSV preserves per-class grades and checks links, scores and total weights', () => {
+  const courses = [
+    { id: 'one', name: 'CS', hidden: true, grades: [
+      { id: 'quiz', title: '=Quiz, "1"', score: 0, weight: 5.5 },
+      { id: 'exam', title: 'Exam', score: 81.75, weight: 94.5 },
+    ] },
+    { id: 'two', name: 'Math', hidden: false, grades: [{ id: 'lab', title: 'Lab', score: 100, weight: 20 }] },
+  ]
+  const items = [{ ...examples('2026-12-18')[0], classId: 'two' }]
+  const csv = toCsv(items, courses)
+  assert.ok(csv.includes("'=Quiz"))
+  assert.deepEqual(parseBoard(csv), { items, courses })
+  const [header, ...rows] = csv.split('\r\n')
+  assert.deepEqual(parseBoard([header, ...rows.slice(3), ...rows.slice(0, 3)].join('\n')), { items, courses })
+  assert.throws(() => parseBoard(csv.replace('81.75,94.5', '81.75,95')), /exceed/)
+  for (const bad of [',10', '101,10', '-1,10', '8,0', 'abc,10', '8,0.001', '8,']) {
+    assert.throws(() => parseBoard(csv.replace('81.75,94.5', bad)), /Invalid grade/)
+  }
+  assert.throws(() => parseBoard(csv.replace('exam,Exam', 'quiz,Exam')), /Invalid grade/)
+  assert.throws(() => parseBoard(csv.replace('one,CS', 'other,CS')), /missing class/)
+})
 
 test('CSV preserves class links, hidden and unused classes, and supports legacy boards', () => {
   const courses = [

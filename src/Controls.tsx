@@ -146,7 +146,7 @@ export function Classes({ courses, change, close }: {
         </div>
       </form>
       {duplicate && <p role="alert">That class already exists.</p>}
-      <p className="class-hint">Hidden classes stay on existing assignments and disappear from the picker for new ones.</p>
+      <p className="class-hint">Hiding a class keeps its grades and existing assignments. It disappears from the grade tracker and the picker for new assignments.</p>
       {courses.map(course => (
         <div className="class-row" key={course.id}>
           <CourseBadge {...courseStyle(course)} />

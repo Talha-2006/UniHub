@@ -25,6 +25,72 @@ async function waitForSave(page) {
   await page.keyboard.press('Escape')
 }
 
+test('grades stay with each class across weeks, edits, hiding, reload and CSV restore', async t => {
+  const page = await open(t)
+  const tracker = page.getByRole('region', { name: 'Grade tracker' })
+  const dialog = page.getByRole('dialog')
+  await button(tracker, 'Manage classes').click()
+  for (const name of ['Calculus', 'Physics']) {
+    await dialog.getByLabel('Class name').fill(name)
+    await button(dialog, 'Add class').click()
+  }
+  await button(dialog, 'Done').click()
+  const current = () => tracker.locator('.grade-summary strong').allTextContents()
+  assert.deepEqual(await current(), ['—', '—'])
+  async function add(course, name, score, weight) {
+    await button(tracker, 'Add grade for ' + course).click()
+    await dialog.getByLabel('Assessment name').fill(name)
+    await dialog.getByLabel('Score (%)').fill(score)
+    await dialog.getByLabel('Weight (%)').fill(weight)
+    await button(dialog, 'Save grade').click()
+  }
+  await add('Calculus', 'Quiz', '90', '10')
+  await add('Calculus', 'Exam', '70', '30')
+  await add('Physics', 'Lab', '0', '12.5')
+  assert.deepEqual(await current(), ['75%', '0%'])
+  await button(page, 'Next week').click()
+  await button(page, 'List view').click()
+  assert.deepEqual(await current(), ['75%', '0%'])
+  await tracker.getByRole('button', { name: /Edit Exam/ }).click()
+  await dialog.getByLabel('Weight (%)').fill('91')
+  assert.ok(await button(dialog, 'Save changes').isDisabled())
+  await dialog.getByLabel('Weight (%)').fill('90')
+  await button(dialog, 'Save changes').click()
+  assert.deepEqual(await current(), ['72%', '0%'])
+  assert.ok(await button(tracker, 'Add grade for Calculus').isDisabled())
+  await button(tracker, 'Manage classes').click()
+  await button(dialog, 'Edit Calculus').click()
+  await dialog.getByLabel('Class name').fill('Math')
+  await button(dialog, 'Save changes').click()
+  await button(dialog, 'Hide Math').click()
+  await button(dialog, 'Done').click()
+  await waitForSave(page)
+  await page.reload()
+  await tracker.waitFor()
+  assert.deepEqual(await current(), ['0%'])
+  assert.equal(await tracker.getByText('Math').count(), 0)
+  await button(tracker, 'Manage classes').click()
+  await button(dialog, 'Show Math').click()
+  await button(dialog, 'Done').click()
+  assert.deepEqual(await current(), ['72%', '0%'])
+  await button(page, 'CSV file options').click()
+  const downloading = page.waitForEvent('download')
+  await button(page, 'Download CSV').click()
+  const buffer = await readFile(await (await downloading).path())
+  await tracker.getByRole('button', { name: /Edit Exam/ }).click()
+  await button(dialog, 'Delete grade').click()
+  await button(dialog, 'Delete').click()
+  assert.deepEqual(await current(), ['90%', '0%'])
+  await page.locator('input[type=file]').setInputFiles({ buffer, name: 'grades.csv', mimeType: 'text/csv' })
+  await button(dialog, 'Import CSV').click()
+  assert.deepEqual(await current(), ['72%', '0%'])
+  await button(page, 'Use dark mode').click()
+  for (const width of [320, 390, 700, 1080]) {
+    await page.setViewportSize({ width, height: 700 })
+    assert.ok(await tracker.evaluate(el => el.scrollWidth <= el.clientWidth))
+  }
+})
+
 test('classes can be renamed, hidden and restored without losing prior assignments', async t => {
   const page = await open(t)
   await button(page, 'Classes').click()
@@ -61,7 +127,7 @@ test('classes can be renamed, hidden and restored without losing prior assignmen
   assert.equal(await card.locator('small').innerText(), 'Software Design')
   await button(page, 'New assignment').click()
   assert.deepEqual(await picker.locator('option').allTextContents(), ['No class'])
-  await button(page, 'Manage classes').click()
+  await button(page.getByRole('dialog'), 'Manage classes').click()
   await button(page, 'Show Software Design').click()
   await button(page, 'Done').click()
   await picker.selectOption({ label: 'Software Design' })
@@ -142,7 +208,9 @@ test('week navigation, layout, filters and status controls fit small and square 
     const problems = await page.evaluate(() => {
       const errors = []
       if (document.body.scrollWidth > innerWidth) errors.push('horizontal scroll')
-      if (innerWidth >= 700 && document.body.scrollHeight > innerHeight + 1) errors.push('vertical scroll')
+      const week = document.querySelector('.week').getBoundingClientRect()
+      if (innerWidth >= 700 && week.bottom > innerHeight + 1) errors.push('week exceeds first screen')
+      if (document.querySelector('.grades').getBoundingClientRect().top < week.bottom) errors.push('grade overlap')
       for (const element of document.querySelectorAll('.task')) {
         const status = element.querySelector('.task-status').getBoundingClientRect()
         const time = element.querySelector('.due-time').getBoundingClientRect()
@@ -258,7 +326,7 @@ test('widget deck rotates on click and every 30s, previews next week, and shows 
   for (const [width, height] of [[700, 700], [800, 800], [960, 960]]) {
     await page.setViewportSize({ width, height })
     const overflow = await page.evaluate(() =>
-      document.body.scrollWidth > innerWidth || document.body.scrollHeight > innerHeight + 1,
+      document.body.scrollWidth > innerWidth || document.querySelector('.week').getBoundingClientRect().bottom > innerHeight + 1,
     )
     assert.equal(overflow, false, `Next week widget overflowed at ${width}x${height}`)
   }
@@ -273,7 +341,7 @@ test('widget deck rotates on click and every 30s, previews next week, and shows 
   for (const [width, height] of [[700, 700], [800, 800], [960, 960]]) {
     await page.setViewportSize({ width, height })
     const overflow = await page.evaluate(() =>
-      document.body.scrollWidth > innerWidth || document.body.scrollHeight > innerHeight + 1,
+      document.body.scrollWidth > innerWidth || document.querySelector('.week').getBoundingClientRect().bottom > innerHeight + 1,
     )
     assert.equal(overflow, false, `Weather widget overflowed at ${width}x${height}`)
   }

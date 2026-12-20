@@ -1,4 +1,5 @@
 import Papa from 'papaparse'
+import { gradeSummary, validPercentage, type Grade } from './grades.ts'
 
 export const statuses = ['To do', 'In progress', 'Complete'] as const
 export const severities = ['Weekly', 'Assignment', 'Assessment'] as const
@@ -17,6 +18,7 @@ export interface Course {
   hidden: boolean
   color?: string
   icon?: CourseIcon
+  grades?: Grade[]
 }
 
 export interface Assignment {
@@ -96,8 +98,9 @@ export function examples(today: string): Assignment[] {
 
 export const isExample = (item: Assignment) => item.id.startsWith('example-')
 
-const assignmentFields = ['id', 'title', 'dueDate', 'dueTime', 'severity', 'status', 'notes']
-const fields = [...assignmentFields, 'classId', 'className', 'classHidden', 'classColor', 'classIcon']
+const assignmentOnly = ['dueDate', 'dueTime', 'severity', 'status', 'notes']
+const fields = ['id', 'title', ...assignmentOnly, 'classId', 'className', 'classHidden', 'classColor', 'classIcon',
+  'gradeScore', 'gradeWeight']
 
 // Escape spreadsheet formula prefixes and preserve literal leading apostrophes on round trip.
 const cell = (value: string) => /^(?:'|\s*[=+@-]|[\t\r\n])/.test(value) ? "'" + value : value
@@ -111,6 +114,10 @@ export function toCsv(items: Assignment[], courses: Course[] = []) {
       classId: course.id, className: cell(course.name), classHidden: String(course.hidden),
       classColor: course.color, classIcon: course.icon,
     })),
+    ...courses.flatMap(course => (course.grades ?? []).map(grade => ({
+      id: grade.id, title: cell(grade.title), classId: course.id,
+      gradeScore: grade.score, gradeWeight: grade.weight,
+    }))),
   ] })
 }
 
@@ -127,6 +134,7 @@ export function parseBoard(csv: string) {
   }
   const seen = new Set<string>()
   const courses: Course[] = []
+  const grades = new Map<string, Grade[]>()
   const items: Assignment[] = []
   const validId = /^[a-z0-9_][\w-]*$/i
   data.forEach((values, i) => {
@@ -134,11 +142,12 @@ export function parseBoard(csv: string) {
     const classId = read('classId')
     const color = read('classColor')
     const icon = courseIcons.find(value => value === read('classIcon'))
+    const isGrade = Boolean(read('gradeScore') || read('gradeWeight'))
     if (read('className') || read('classHidden') || color || read('classIcon')) {
       const name = uncell(read('className')).trim()
       const hidden = read('classHidden').toLowerCase()
-      if (values.length !== columns.length || !validId.test(classId) || !name ||
-          !['', 'true', 'false'].includes(hidden) || assignmentFields.some(read) ||
+      if (isGrade || values.length !== columns.length || !validId.test(classId) || !name ||
+          !['', 'true', 'false'].includes(hidden) || read('id') || read('title') || assignmentOnly.some(read) ||
           (color && !/^#[0-9a-f]{6}$/i.test(color)) || (read('classIcon') && !icon) ||
           courses.some(c => c.id === classId || c.name.toLowerCase() === name.toLowerCase())) {
         throw new Error(`Invalid or duplicate class on CSV row ${i + 2}.`)
@@ -148,6 +157,20 @@ export function parseBoard(csv: string) {
     }
     const id = read('id') || crypto.randomUUID()
     const title = uncell(read('title')).trim()
+    if (isGrade) {
+      const score = Number(read('gradeScore'))
+      const weight = Number(read('gradeWeight'))
+      if (values.length !== columns.length || !validId.test(id) || seen.has(id) || !title ||
+          !validId.test(classId) || assignmentOnly.some(read) || !read('gradeScore').trim() ||
+          !validPercentage(score) || !validPercentage(weight) || weight === 0) {
+        throw new Error(`Invalid grade on CSV row ${i + 2}. Check the class, score and weight.`)
+      }
+      seen.add(id)
+      const entries = grades.get(classId) ?? []
+      entries.push({ id, title, score, weight })
+      grades.set(classId, entries)
+      return
+    }
     const dueDate = read('dueDate')
     const dueTime = read('dueTime')
     const severity = severities.find(value => value === read('severity'))
@@ -161,9 +184,15 @@ export function parseBoard(csv: string) {
     items.push({ id, title, dueDate, dueTime, status, severity, notes: uncell(read('notes')),
       ...(classId && { classId }) })
   })
-  const ids = new Set(courses.map(c => c.id))
-  if (items.some(item => item.classId && !ids.has(item.classId))) {
+  const byId = new Map(courses.map(c => [c.id, c]))
+  if (items.some(item => item.classId && !byId.has(item.classId))) {
     throw new Error('An assignment references a missing class. Include all class rows in your CSV.')
+  }
+  for (const [classId, entries] of grades) {
+    const course = byId.get(classId)
+    if (!course) throw new Error('A grade references a missing class. Include all class rows in your CSV.')
+    if (gradeSummary(entries).weight > 100) throw new Error(`Grade weights exceed 100% for ${course.name}.`)
+    course.grades = entries
   }
   return { items, courses }
 }
