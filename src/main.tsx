@@ -14,6 +14,8 @@ import './style.css'
 
 type Confirmation = { title: string, message: string, action: string, accept: () => void }
 
+const storageLocation = 'isTauri' in window && window.isTauri === true ? 'app storage' : 'browser storage'
+
 function App({ board }: { board: Board }) {
   const [today, setToday] = useState(dateKey())
   const [selectedWeek, setWeek] = useState<string | null>(null)
@@ -124,9 +126,9 @@ function App({ board }: { board: Board }) {
     }
   }
 
-  const storageText = board.persistent ? 'CSV file in browser storage' : 'Session only'
+  const storageText = board.persistent ? `CSV file in ${storageLocation}` : 'Session only'
   const warning = saveState === 'failed' ? 'Save failed. Download a CSV to keep your changes.'
-    : !board.persistent && !copy ? 'Storage unavailable. Download a CSV before closing this page.' : ''
+    : !board.persistent && !copy ? 'Storage unavailable. Download a CSV before closing UniHub.' : ''
 
   return (
     <div className="app" data-theme={dark ? 'dark' : 'light'}>
@@ -150,7 +152,7 @@ function App({ board }: { board: Board }) {
                 <div className="file-options">
                   <div className="storage">
                     <strong>{saveState === 'failed' ? 'Save failed' : saveState === 'saving' ? 'Saving…' : storageText}</strong>
-                    {copy ? `Also saving to ${copy.name} until the tab closes.` : 'Download a copy to keep a backup.'}
+                    {copy ? `Also saving to ${copy.name} until you close UniHub.` : 'Download a copy to keep a backup.'}
                   </div>
                   <hr />
                   <button onClick={() => { close(); downloadCsv(items, courses) }}><Download />Download CSV</button>
@@ -236,7 +238,7 @@ function App({ board }: { board: Board }) {
 const root = createRoot(document.getElementById('root')!)
 openBoard().then(board => root.render(<App board={board} />)).catch(() => {
   root.render(<main className="wrap"><h1>UniHub couldn’t open your CSV.</h1>
-    <p>Check browser storage permissions and available space, then reload. Your file hasn’t been replaced.</p>
+    <p>Check {storageLocation} permissions and available space, then reload. Your file hasn’t been replaced.</p>
     <button className="btn" onClick={() => location.reload()}>Retry</button>
   </main>)
 })
